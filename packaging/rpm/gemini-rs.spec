@@ -1,5 +1,5 @@
 Name:           gemini-rs
-Version:        0.1.0
+Version:        0.1.1
 Release:        1%{?dist}
 Summary:        100% Rust desktop client & hardware-aware launcher for Google Gemini
 
@@ -9,6 +9,7 @@ Source0:        gemini-rs
 Source1:        gemini-rs.desktop
 Source2:        gemini-rs.svg
 Source3:        LICENSE
+Source4:        gemini-rs.png
 
 AutoReqProv:    no
 Suggests:       google-chrome-stable
@@ -33,6 +34,7 @@ cp -p %{SOURCE3} LICENSE
 install -Dm755 %{SOURCE0} %{buildroot}%{_bindir}/gemini-rs
 install -Dm644 %{SOURCE1} %{buildroot}%{_datadir}/applications/gemini-rs.desktop
 install -Dm644 %{SOURCE2} %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/gemini-rs.svg
+install -Dm644 %{SOURCE4} %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/gemini-rs.png
 install -Dm644 %{SOURCE3} %{buildroot}%{_licensedir}/%{name}/LICENSE
 
 %files
@@ -40,7 +42,10 @@ install -Dm644 %{SOURCE3} %{buildroot}%{_licensedir}/%{name}/LICENSE
 %{_bindir}/gemini-rs
 %{_datadir}/applications/gemini-rs.desktop
 %{_datadir}/icons/hicolor/scalable/apps/gemini-rs.svg
+%{_datadir}/icons/hicolor/256x256/apps/gemini-rs.png
 
 %changelog
+* Tue Dec 08 2026 JoaoZaokk <joaozaogb@gmail.com> - 0.1.1-1
+- Use real Gemini icon (SVG + 256x256 PNG + 32x32 tray) and Name=Gemini
 * Tue Dec 08 2026 JoaoZaokk <joaozaogb@gmail.com> - 0.1.0-1
 - Initial release with hardware tier probing, Chromium --app= backend, and optional CEF

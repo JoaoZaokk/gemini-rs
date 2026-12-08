@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-PKGVER="0.1.0"
+PKGVER="0.1.1"
 DIST_DIR="${ROOT}/dist"
 STAGE_DIR="$(mktemp -d)"
 trap 'rm -rf "$STAGE_DIR"' EXIT
@@ -48,11 +48,13 @@ mkdir -p "${DEB_ROOT}/DEBIAN" \
   "${DEB_ROOT}/usr/bin" \
   "${DEB_ROOT}/usr/share/applications" \
   "${DEB_ROOT}/usr/share/icons/hicolor/scalable/apps" \
+  "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps" \
   "${DEB_ROOT}/usr/share/doc/gemini-rs"
 cp packaging/deb/control "${DEB_ROOT}/DEBIAN/control"
 install -m755 "${DIST_DIR}/gemini-rs-linux-x86_64-musl" "${DEB_ROOT}/usr/bin/gemini-rs"
 install -m644 packaging/gemini-rs.desktop "${DEB_ROOT}/usr/share/applications/gemini-rs.desktop"
 install -m644 packaging/gemini-rs.svg "${DEB_ROOT}/usr/share/icons/hicolor/scalable/apps/gemini-rs.svg"
+install -m644 packaging/gemini-rs.png "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps/gemini-rs.png"
 install -m644 LICENSE "${DEB_ROOT}/usr/share/doc/gemini-rs/copyright"
 docker run --rm -v "${STAGE_DIR}/deb:/work" ubuntu:22.04 \
   dpkg-deb --build --root-owner-group "/work/gemini-rs_${PKGVER}_amd64"
@@ -64,6 +66,7 @@ mkdir -p "${RPM_STAGE}/SOURCES" "${RPM_STAGE}/SPECS" "${RPM_STAGE}/RPMS" "${RPM_
 cp "${DIST_DIR}/gemini-rs-linux-x86_64-musl" "${RPM_STAGE}/SOURCES/gemini-rs"
 cp packaging/gemini-rs.desktop "${RPM_STAGE}/SOURCES/gemini-rs.desktop"
 cp packaging/gemini-rs.svg "${RPM_STAGE}/SOURCES/gemini-rs.svg"
+cp packaging/gemini-rs.png "${RPM_STAGE}/SOURCES/gemini-rs.png"
 cp LICENSE "${RPM_STAGE}/SOURCES/LICENSE"
 cp packaging/rpm/gemini-rs.spec "${RPM_STAGE}/SPECS/gemini-rs.spec"
 docker run --rm -v "${RPM_STAGE}:/rpmbuild" fedora:41 \
@@ -77,24 +80,27 @@ cp -f "${RPM_STAGE}"/RPMS/x86_64/gemini-rs-${PKGVER}-1*.x86_64.rpm "${DIST_DIR}/
 
 echo "=== [5/5] Build AppImage (.AppImage) ==="
 APPDIR="${STAGE_DIR}/AppDir"
-mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/share/applications" "${APPDIR}/usr/share/icons/hicolor/scalable/apps"
+mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/share/applications" \
+  "${APPDIR}/usr/share/icons/hicolor/scalable/apps" \
+  "${APPDIR}/usr/share/icons/hicolor/256x256/apps"
 install -m755 packaging/appimage/AppRun "${APPDIR}/AppRun"
 install -m755 "${DIST_DIR}/gemini-rs-linux-x86_64-musl" "${APPDIR}/usr/bin/gemini-rs"
 install -m644 packaging/gemini-rs.desktop "${APPDIR}/gemini-rs.desktop"
 install -m644 packaging/gemini-rs.desktop "${APPDIR}/usr/share/applications/gemini-rs.desktop"
-install -m644 packaging/gemini-rs.svg "${APPDIR}/gemini-rs.svg"
-install -m644 packaging/gemini-rs.svg "${APPDIR}/.DirIcon"
+install -m644 packaging/gemini-rs.png "${APPDIR}/gemini-rs.png"
+install -m644 packaging/gemini-rs.png "${APPDIR}/.DirIcon"
 install -m644 packaging/gemini-rs.svg "${APPDIR}/usr/share/icons/hicolor/scalable/apps/gemini-rs.svg"
+install -m644 packaging/gemini-rs.png "${APPDIR}/usr/share/icons/hicolor/256x256/apps/gemini-rs.png"
 
-docker run --rm -v "${STAGE_DIR}:/work" ubuntu:22.04 \
+docker run --rm -e PKGVER="${PKGVER}" -v "${STAGE_DIR}:/work" ubuntu:22.04 \
   sh -c '
     set -eu
     apt-get update -qq && apt-get install -y -qq curl ca-certificates squashfs-tools >/dev/null
     curl -fsSL -o /work/runtime-x86_64 \
       https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
     mksquashfs /work/AppDir /work/app.squashfs -root-owned -noappend -comp zstd >/dev/null
-    cat /work/runtime-x86_64 /work/app.squashfs > /work/gemini-rs-0.1.0-x86_64.AppImage
-    chmod 755 /work/gemini-rs-0.1.0-x86_64.AppImage
+    cat /work/runtime-x86_64 /work/app.squashfs > "/work/gemini-rs-${PKGVER}-x86_64.AppImage"
+    chmod 755 "/work/gemini-rs-${PKGVER}-x86_64.AppImage"
   '
 cp -f "${STAGE_DIR}/gemini-rs-${PKGVER}-x86_64.AppImage" "${DIST_DIR}/"
 

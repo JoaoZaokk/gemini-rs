@@ -83,29 +83,14 @@ impl Tray for GeminiTray {
     }
 }
 
-/// Generates a crisp 16x16 ARGB32 diamond/sparkle fallback icon so the tray always renders
+/// Embedded 32x32 ARGB32 Gemini icon so the tray always renders crisply
 /// even when no icon theme provides `gemini-rs`.
 fn default_tray_icon() -> Icon {
-    const SIZE: i32 = 16;
-    let mut data = Vec::with_capacity((SIZE * SIZE * 4) as usize);
-    let center = 7.5_f32;
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            let dx = (x as f32 - center).abs();
-            let dy = (y as f32 - center).abs();
-            let dist = dx + dy;
-            if dist <= 6.2 {
-                // Soft blue-violet Gemini diamond in ARGB32 network byte order.
-                data.extend_from_slice(&[0xff, 0x4b, 0x8b, 0xf5]);
-            } else {
-                data.extend_from_slice(&[0x00, 0x00, 0x00, 0x00]);
-            }
-        }
-    }
+    const SIZE: i32 = 32;
     Icon {
         width: SIZE,
         height: SIZE,
-        data,
+        data: include_bytes!("tray_icon_32x32.argb").to_vec(),
     }
 }
 
@@ -147,7 +132,7 @@ mod tests {
         assert_eq!(tray.title(), "Gemini");
         assert_eq!(tray.tool_tip().title, "Gemini");
         assert_eq!(tray.icon_pixmap().len(), 1);
-        assert_eq!(tray.icon_pixmap()[0].data.len(), 16 * 16 * 4);
+        assert_eq!(tray.icon_pixmap()[0].data.len(), 32 * 32 * 4);
 
         let menu = tray.menu();
         assert_eq!(menu.len(), 4);

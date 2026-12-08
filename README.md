@@ -23,27 +23,27 @@ Baixe o pacote da sua distro na [página de Releases](https://github.com/JoaoZao
 
 ### Arch Linux / CachyOS
 ```bash
-curl -fLO https://github.com/JoaoZaokk/gemini-rs/releases/download/v0.1.0/gemini-rs-0.1.0-1-x86_64.pkg.tar.zst
-sudo pacman -U gemini-rs-0.1.0-1-x86_64.pkg.tar.zst
+curl -fLO https://github.com/JoaoZaokk/gemini-rs/releases/download/v0.1.1/gemini-rs-0.1.1-1-x86_64.pkg.tar.zst
+sudo pacman -U gemini-rs-0.1.1-1-x86_64.pkg.tar.zst
 ```
 
 ### Fedora
 ```bash
-curl -fLO https://github.com/JoaoZaokk/gemini-rs/releases/download/v0.1.0/gemini-rs-0.1.0-1.x86_64.rpm
-sudo dnf install ./gemini-rs-0.1.0-1.x86_64.rpm
+curl -fLO https://github.com/JoaoZaokk/gemini-rs/releases/download/v0.1.1/gemini-rs-0.1.1-1.x86_64.rpm
+sudo dnf install ./gemini-rs-0.1.1-1.x86_64.rpm
 ```
 
 ### Ubuntu / Debian
 ```bash
-curl -fLO https://github.com/JoaoZaokk/gemini-rs/releases/download/v0.1.0/gemini-rs_0.1.0_amd64.deb
-sudo apt install ./gemini-rs_0.1.0_amd64.deb
+curl -fLO https://github.com/JoaoZaokk/gemini-rs/releases/download/v0.1.1/gemini-rs_0.1.1_amd64.deb
+sudo apt install ./gemini-rs_0.1.1_amd64.deb
 ```
 
 ### AppImage (qualquer distro x86_64)
 ```bash
-curl -fLO https://github.com/JoaoZaokk/gemini-rs/releases/download/v0.1.0/gemini-rs-0.1.0-x86_64.AppImage
-chmod +x gemini-rs-0.1.0-x86_64.AppImage
-./gemini-rs-0.1.0-x86_64.AppImage
+curl -fLO https://github.com/JoaoZaokk/gemini-rs/releases/download/v0.1.1/gemini-rs-0.1.1-x86_64.AppImage
+chmod +x gemini-rs-0.1.1-x86_64.AppImage
+./gemini-rs-0.1.1-x86_64.AppImage
 ```
 
 ---

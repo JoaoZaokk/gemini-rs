@@ -87,6 +87,7 @@ fn render_desktop_entry(exe_path: &Path) -> String {
          Name=Gemini\n\
          Comment=Google Gemini Desktop Client\n\
          Exec={exec_value}\n\
+         Icon=gemini-rs\n\
          Terminal=false\n\
          Categories=Network;WebBrowser;\n\
          StartupWMClass=gemini-rs\n\

@@ -1,6 +1,6 @@
 # Maintainer: JoaoZaokk <joaozaogb@gmail.com>
 pkgname=gemini-rs
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc='100% Rust desktop client & hardware-aware launcher for Google Gemini'
 arch=('x86_64')
@@ -42,5 +42,6 @@ package() {
   install -Dm755 target/release/gemini-rs "${pkgdir}/usr/bin/gemini-rs"
   install -Dm644 packaging/gemini-rs.desktop "${pkgdir}/usr/share/applications/gemini-rs.desktop"
   install -Dm644 packaging/gemini-rs.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/gemini-rs.svg"
+  install -Dm644 packaging/gemini-rs.png "${pkgdir}/usr/share/icons/hicolor/256x256/apps/gemini-rs.png"
   install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }
