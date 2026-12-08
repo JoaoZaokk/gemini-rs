@@ -1,0 +1,12 @@
+Package: gemini-rs
+Version: 0.1.0
+Section: net
+Priority: optional
+Architecture: amd64
+Maintainer: JoaoZaokk <joaozaogb@gmail.com>
+Recommends: google-chrome-stable | chromium | chromium-browser | microsoft-edge-stable | brave-browser
+Homepage: https://github.com/JoaoZaokk/gemini-rs
+Description: 100% Rust desktop client and launcher for Google Gemini
+ Hardware-aware desktop launcher for https://gemini.google.com/app with
+ single-instance IPC, StatusNotifierItem tray, Wayland GlobalShortcuts portal,
+ XDG autostart, and universal x86_64 baseline portability (zero AVX-512).

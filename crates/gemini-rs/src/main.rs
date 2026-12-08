@@ -6,7 +6,7 @@ use clap::{Parser, ValueEnum};
 use config::{AppConfig, CliOverrides};
 use core_types::{
     Backend, BackendKind, DryRunReport, GeminiError, GraphicsSession, HwInfo, IpcCommand,
-    IpcResponse, LaunchPlan, ProbeReport, ProfileMode, Result, Tier,
+    IpcResponse, LaunchPlan, ProbeReport, ProfileMode, Result, StructuredError, Tier,
 };
 use os_linux::{
     AutostartAction, IpcServer, autostart_desktop_path, handle_ipc_connection, ipc_socket_path,
@@ -192,11 +192,21 @@ impl Cli {
 #[tokio::main]
 async fn main() -> ExitCode {
     let cli = Cli::parse();
+    let want_json = cli.json;
     match run(cli).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("error: {err}");
-            ExitCode::FAILURE
+            if want_json {
+                let structured = StructuredError::from(&err);
+                if let Ok(json) = serde_json::to_string_pretty(&structured) {
+                    eprintln!("{json}");
+                } else {
+                    eprintln!("error: {err}");
+                }
+            } else {
+                eprintln!("error: {err}");
+            }
+            ExitCode::from(err.exit_code())
         }
     }
 }
@@ -589,7 +599,7 @@ fn build_chromium_ipc_response(
             message: Some("show requested".to_string()),
         },
         IpcCommand::Hide => IpcResponse {
-            ok: true,
+            ok: false,
             status: "unsupported".to_string(),
             pid: Some(pid),
             backend: Some(backend),
@@ -835,11 +845,19 @@ mod tests {
     fn ipc_responses_reflect_backend_capabilities() {
         let chrom_hide =
             build_chromium_ipc_response(IpcCommand::Hide, 100, BackendKind::Chromium, Tier::Normal);
-        assert!(chrom_hide.ok);
+        assert!(!chrom_hide.ok);
         assert_eq!(chrom_hide.status, "unsupported");
 
         let cef_hide = build_cef_ipc_response(IpcCommand::Hide, 101, BackendKind::Cef, Tier::High);
         assert!(cef_hide.ok);
         assert_eq!(cef_hide.status, "hidden");
+    }
+
+    #[test]
+    fn error_exit_codes_distinguish_invalid_config_from_runtime() {
+        assert_eq!(GeminiError::InvalidConfig("bad".into()).exit_code(), 2);
+        assert_eq!(GeminiError::BrowserNotFound("none".into()).exit_code(), 1);
+        assert_eq!(GeminiError::BackendUnavailable("no cef".into()).exit_code(), 1);
+        assert_eq!(GeminiError::IpcError("down".into()).exit_code(), 1);
     }
 }

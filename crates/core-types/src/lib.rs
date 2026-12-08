@@ -101,6 +101,9 @@ pub struct HwInfo {
     pub igpu: bool,
     pub mem_psi_avg10: f32,
     pub gpu_vendor: GpuVendor,
+    pub gpu_vendors: Vec<GpuVendor>,
+    pub cgroup_cpu_limit: Option<usize>,
+    pub cgroup_memory_max_mib: Option<u64>,
     pub session: GraphicsSession,
     pub wayland_display: Option<String>,
     pub on_ac_power: Option<bool>,
@@ -307,6 +310,43 @@ pub enum GeminiError {
     BackendUnavailable(String),
     IpcError(String),
     Io(std::io::Error),
+}
+
+impl GeminiError {
+    /// Machine-readable error category string for JSON CLI responses.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::InvalidConfig(_) => "invalid_config",
+            Self::BrowserNotFound(_) => "browser_not_found",
+            Self::BackendUnavailable(_) => "backend_unavailable",
+            Self::IpcError(_) => "ipc_error",
+            Self::Io(_) => "io_error",
+        }
+    }
+
+    /// Exit code following CLI convention (`2` for invalid config/options, `1` for runtime/other errors).
+    pub fn exit_code(&self) -> u8 {
+        match self {
+            Self::InvalidConfig(_) => 2,
+            _ => 1,
+        }
+    }
+}
+
+/// JSON error envelope emitted when `--json` is passed on failing commands.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StructuredError {
+    pub kind: String,
+    pub message: String,
+}
+
+impl From<&GeminiError> for StructuredError {
+    fn from(err: &GeminiError) -> Self {
+        Self {
+            kind: err.kind().to_string(),
+            message: err.to_string(),
+        }
+    }
 }
 
 impl fmt::Display for GeminiError {

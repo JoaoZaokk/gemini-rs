@@ -408,4 +408,21 @@ mod tests {
         srv_handle.await.expect("join server");
         drop(fs::remove_dir_all(&temp_dir));
     }
+
+    #[tokio::test]
+    async fn bind_refuses_while_live_instance_holds_socket() {
+        let temp_dir = unique_temp_dir("gemini-os-linux-live-lock");
+        fs::create_dir_all(&temp_dir).expect("mkdir");
+        let sock_path = temp_dir.join("ipc.sock");
+
+        let _server = IpcServer::bind(&sock_path).await.expect("bind first");
+        let Err(err) = IpcServer::bind(&sock_path).await else {
+            panic!("second bind must refuse while first is active");
+        };
+        assert!(matches!(err, GeminiError::IpcError(_)));
+        assert!(sock_path.exists(), "live socket must remain intact");
+
+        drop(_server);
+        let _ = fs::remove_dir_all(&temp_dir);
+    }
 }

@@ -1,4 +1,6 @@
 /target
+/target-musl
+/dist
 **/*.rs.bk
 .triss/
 .claude/worktrees/

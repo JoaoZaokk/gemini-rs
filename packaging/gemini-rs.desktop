@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Gemini (gemini-rs)
+Comment=100% Rust desktop client for Google Gemini
+Exec=gemini-rs
+Icon=gemini-rs
+Terminal=false
+Categories=Network;Chat;WebBrowser;
+StartupWMClass=gemini-rs

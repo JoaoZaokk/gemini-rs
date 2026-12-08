@@ -1,0 +1,46 @@
+# Maintainer: JoaoZaokk <joaozaogb@gmail.com>
+pkgname=gemini-rs
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='100% Rust desktop client & hardware-aware launcher for Google Gemini'
+arch=('x86_64')
+url='https://github.com/JoaoZaokk/gemini-rs'
+license=('MIT')
+depends=('glibc' 'gcc-libs' 'dbus')
+makedepends=('cargo' 'binutils')
+optdepends=(
+  'google-chrome: recommended system Chromium browser for --app= backend'
+  'chromium: open-source system Chromium browser for --app= backend'
+  'microsoft-edge-stable-bin: Microsoft Edge browser for --app= backend'
+  'brave-bin: Brave browser for --app= backend'
+  'xdg-desktop-portal: global shortcuts on Wayland'
+)
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "${CARCH}-unknown-linux-gnu"
+}
+
+build() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  export RUSTFLAGS="-C target-cpu=x86-64"
+  cargo build --release --locked --offline
+}
+
+check() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  export RUSTFLAGS="-C target-cpu=x86-64"
+  cargo test --workspace --locked --offline
+  bash ci/gate-isa.sh target/release/gemini-rs
+}
+
+package() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  install -Dm755 target/release/gemini-rs "${pkgdir}/usr/bin/gemini-rs"
+  install -Dm644 packaging/gemini-rs.desktop "${pkgdir}/usr/share/applications/gemini-rs.desktop"
+  install -Dm644 packaging/gemini-rs.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/gemini-rs.svg"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

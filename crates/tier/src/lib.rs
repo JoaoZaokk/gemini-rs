@@ -179,6 +179,7 @@ mod tests {
             session: GraphicsSession::Wayland,
             wayland_display: Some("wayland-0".to_string()),
             on_ac_power: Some(true),
+            ..HwInfo::default()
         }
     }
 
@@ -506,5 +507,34 @@ mod tests {
         let err = build_browser_flags(Tier::High, &hw, ProfileMode::Dedicated, None, false, None)
             .expect_err("dedicated without profile_dir must fail");
         assert!(matches!(err, GeminiError::InvalidConfig(_)));
+    }
+
+    #[test]
+    fn forbidden_flags_never_emitted_across_full_matrix() {
+        let profile = PathBuf::from("/tmp/gemini-matrix");
+        for tier in [Tier::Poor, Tier::Normal, Tier::High] {
+            for mode in [ProfileMode::Shared, ProfileMode::Dedicated] {
+                for cdp_pipe in [false, true] {
+                    for vram_mib in [None, Some(512), Some(4096)] {
+                        let mut hw = base_hw();
+                        hw.vram_mib = vram_mib;
+                        let res = build_browser_flags(
+                            tier,
+                            &hw,
+                            mode,
+                            Some(&profile),
+                            cdp_pipe,
+                            Some(512),
+                        );
+                        if mode == ProfileMode::Shared && cdp_pipe {
+                            assert!(matches!(res, Err(GeminiError::InvalidConfig(_))));
+                        } else {
+                            let flags = res.expect("valid matrix entry");
+                            assert_no_forbidden_flags(&flags.args);
+                        }
+                    }
+                }
+            }
+        }
     }
 }

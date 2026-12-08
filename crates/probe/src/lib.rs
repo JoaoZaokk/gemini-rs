@@ -38,7 +38,7 @@ pub fn probe_hw() -> HwInfo {
 
     let simd_ok = detect_simd_ok();
 
-    let (vram_mib, igpu, gpu_vendor) = detect_drm_gpu_with_nvidia_proc(
+    let (vram_mib, igpu, gpu_vendor, gpu_vendors) = detect_drm_gpus_with_nvidia_proc(
         Path::new("/sys/class/drm"),
         Path::new("/proc/driver/nvidia/gpus"),
     );
@@ -67,6 +67,9 @@ pub fn probe_hw() -> HwInfo {
         igpu,
         mem_psi_avg10,
         gpu_vendor,
+        gpu_vendors,
+        cgroup_cpu_limit: cgroup_threads,
+        cgroup_memory_max_mib: cgroup_mem_mib,
         session,
         wayland_display,
         on_ac_power,
@@ -180,23 +183,29 @@ impl GpuCandidate {
 /// Detects GPU vendor, discrete VRAM (in MiB), and iGPU flag from a DRM sysfs directory
 /// (such as `/sys/class/drm`).
 pub fn detect_drm_gpu_from_root(drm_class_dir: &Path) -> (Option<u64>, bool, GpuVendor) {
-    detect_drm_gpu_with_optional_nvidia(drm_class_dir, None)
+    let (vram, igpu, primary, _) = detect_drm_gpus_with_nvidia_proc(drm_class_dir, Path::new("/nonexistent"));
+    (vram, igpu, primary)
 }
 
 /// Detects GPU from a DRM sysfs directory and falls back to an NVIDIA `/proc/driver/nvidia/gpus`
-/// directory if DRM exposes no recognized GPU.
+/// directory if DRM exposes no recognized GPU or lacks NVIDIA VRAM info.
 pub fn detect_drm_gpu_with_nvidia_proc(
     drm_class_dir: &Path,
     nvidia_gpus_dir: &Path,
 ) -> (Option<u64>, bool, GpuVendor) {
-    detect_drm_gpu_with_optional_nvidia(drm_class_dir, Some(nvidia_gpus_dir))
+    let (vram, igpu, primary, _) = detect_drm_gpus_with_nvidia_proc(drm_class_dir, nvidia_gpus_dir);
+    (vram, igpu, primary)
 }
 
-fn detect_drm_gpu_with_optional_nvidia(
+/// Detects primary GPU details plus all unique recognized PCI GPU vendors.
+pub fn detect_drm_gpus_with_nvidia_proc(
     drm_class_dir: &Path,
-    nvidia_gpus_dir: Option<&Path>,
-) -> (Option<u64>, bool, GpuVendor) {
+    nvidia_gpus_dir: &Path,
+) -> (Option<u64>, bool, GpuVendor, Vec<GpuVendor>) {
     let mut best: Option<GpuCandidate> = None;
+    let mut vendors: Vec<GpuVendor> = Vec::new();
+    let nvidia_proc_vram = detect_nvidia_proc_vram(nvidia_gpus_dir);
+    let nvidia_proc_present = nvidia_proc_vram.is_some() || has_nvidia_proc_gpu(nvidia_gpus_dir);
 
     if let Ok(entries) = fs::read_dir(drm_class_dir) {
         for entry in entries.flatten() {
@@ -213,10 +222,18 @@ fn detect_drm_gpu_with_optional_nvidia(
             };
 
             let vendor = parse_pci_vendor(&vendor_raw);
-            let vram_mib = fs::read_to_string(device_dir.join("mem_info_vram_total"))
+            if vendor != GpuVendor::Unknown && !vendors.contains(&vendor) {
+                vendors.push(vendor);
+            }
+
+            let mut vram_mib = fs::read_to_string(device_dir.join("mem_info_vram_total"))
                 .ok()
                 .and_then(|s| s.trim().parse::<u64>().ok())
                 .map(|bytes| bytes / BYTES_PER_MIB);
+
+            if vendor == GpuVendor::Nvidia && vram_mib.is_none() {
+                vram_mib = nvidia_proc_vram;
+            }
 
             let candidate = match vendor {
                 GpuVendor::Amd => match vram_mib {
@@ -254,17 +271,19 @@ fn detect_drm_gpu_with_optional_nvidia(
         }
     }
 
+    if nvidia_proc_present && !vendors.contains(&GpuVendor::Nvidia) {
+        vendors.push(GpuVendor::Nvidia);
+    }
+
     if let Some(best_gpu) = best {
-        return (best_gpu.vram_mib, best_gpu.igpu, best_gpu.vendor);
+        return (best_gpu.vram_mib, best_gpu.igpu, best_gpu.vendor, vendors);
     }
 
-    if let Some(nv_dir) = nvidia_gpus_dir
-        && has_nvidia_proc_gpu(nv_dir)
-    {
-        return (None, false, GpuVendor::Nvidia);
+    if nvidia_proc_present {
+        return (nvidia_proc_vram, false, GpuVendor::Nvidia, vendors);
     }
 
-    (None, false, GpuVendor::Unknown)
+    (None, false, GpuVendor::Unknown, vendors)
 }
 
 fn parse_pci_vendor(raw: &str) -> GpuVendor {
@@ -274,6 +293,41 @@ fn parse_pci_vendor(raw: &str) -> GpuVendor {
         "0x8086" => GpuVendor::Intel,
         _ => GpuVendor::Unknown,
     }
+}
+
+/// Parses VRAM (MiB) from `/proc/driver/nvidia/gpus/*/information` if present.
+pub fn parse_nvidia_information_vram_mib(text: &str) -> Option<u64> {
+    for line in text.lines() {
+        let lower = line.to_ascii_lowercase();
+        let interesting = lower.contains("frame buffer")
+            || lower.contains("video memory")
+            || lower.contains("dedicated video memory")
+            || (lower.contains("memory") && lower.contains(':'));
+        if !interesting {
+            continue;
+        }
+        if let Some((_, value)) = line.split_once(':') {
+            for field in value.split_whitespace() {
+                if let Ok(mb) = field.trim().parse::<u64>() {
+                    return Some(mb);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn detect_nvidia_proc_vram(nvidia_gpus_dir: &Path) -> Option<u64> {
+    let entries = fs::read_dir(nvidia_gpus_dir).ok()?;
+    let mut max_vram: Option<u64> = None;
+    for entry in entries.flatten() {
+        if let Ok(text) = fs::read_to_string(entry.path().join("information"))
+            && let Some(mb) = parse_nvidia_information_vram_mib(&text)
+        {
+            max_vram = Some(max_vram.map_or(mb, |cur| cur.max(mb)));
+        }
+    }
+    max_vram
 }
 
 fn has_nvidia_proc_gpu(nvidia_gpus_dir: &Path) -> bool {
@@ -504,6 +558,47 @@ full avg10=0.00 avg60=0.00 avg300=0.00 total=0
             detect_drm_gpu_with_nvidia_proc(&drm.path, &nv_proc.path),
             (None, false, GpuVendor::Nvidia)
         );
+
+        fs::write(
+            gpu_info_dir.join("information"),
+            "Model: \t NVIDIA GeForce RTX 4070\nVideo Memory: \t 12288 MB\n",
+        )
+        .unwrap();
+        let (vram, igpu, vendor, vendors) =
+            detect_drm_gpus_with_nvidia_proc(&drm.path, &nv_proc.path);
+        assert_eq!(vram, Some(12288));
+        assert!(!igpu);
+        assert_eq!(vendor, GpuVendor::Nvidia);
+        assert_eq!(vendors, vec![GpuVendor::Nvidia]);
+    }
+
+    #[test]
+    fn detects_multiple_gpu_vendors_and_parses_nvidia_vram() {
+        let drm = TempDir::new("multi_gpu");
+        let amd_dev = drm.path.join("card0/device");
+        let nv_dev = drm.path.join("card1/device");
+        fs::create_dir_all(&amd_dev).unwrap();
+        fs::create_dir_all(&nv_dev).unwrap();
+        fs::write(amd_dev.join("vendor"), "0x1002\n").unwrap();
+        fs::write(amd_dev.join("mem_info_vram_total"), "2147483648\n").unwrap();
+        fs::write(nv_dev.join("vendor"), "0x10de\n").unwrap();
+
+        let nv_proc = TempDir::new("multi_nv_proc");
+        let nv_info = nv_proc.path.join("0000:01:00.0");
+        fs::create_dir_all(&nv_info).unwrap();
+        fs::write(
+            nv_info.join("information"),
+            "Model: \t NVIDIA GeForce RTX 3090\nFrame Buffer: \t 24576 MB\n",
+        )
+        .unwrap();
+
+        let (vram, igpu, primary, vendors) =
+            detect_drm_gpus_with_nvidia_proc(&drm.path, &nv_proc.path);
+        assert_eq!(vram, Some(24576));
+        assert!(!igpu);
+        assert_eq!(primary, GpuVendor::Nvidia);
+        assert!(vendors.contains(&GpuVendor::Amd));
+        assert!(vendors.contains(&GpuVendor::Nvidia));
     }
 
     #[test]
