@@ -3,7 +3,8 @@
 //! Hardware tier classification and Chromium/CEF runtime flag builders.
 
 use core_types::{
-    GEMINI_APP_URL, GeminiError, GraphicsSession, HwInfo, ProfileMode, Result, Tier,
+    GEMINI_APP_URL, GEMINI_WM_CLASS, GeminiError, GraphicsSession, HwInfo, ProfileMode, Result,
+    Tier,
 };
 use std::path::Path;
 
@@ -82,7 +83,7 @@ pub fn build_browser_flags(
 ) -> Result<TierFlags> {
     let mut args = vec![
         format!("--app={GEMINI_APP_URL}"),
-        "--class=gemini-rs".to_string(),
+        format!("--class={GEMINI_WM_CLASS}"),
     ];
     let mut warnings = Vec::new();
 
@@ -310,11 +311,12 @@ mod tests {
             )
             .expect("shared flags");
 
+            let expected_class = format!("--class={GEMINI_WM_CLASS}");
             assert_eq!(
                 flags.args,
                 vec![
                     "--app=https://gemini.google.com/app",
-                    "--class=gemini-rs",
+                    expected_class.as_str(),
                     "--ozone-platform=x11",
                 ]
             );
@@ -353,7 +355,7 @@ mod tests {
                 .args
                 .contains(&"--app=https://gemini.google.com/app".to_string())
         );
-        assert!(flags.args.contains(&"--class=gemini-rs".to_string()));
+        assert!(flags.args.contains(&format!("--class={GEMINI_WM_CLASS}")));
         assert!(
             flags
                 .args
@@ -465,11 +467,12 @@ mod tests {
         )
         .expect("normal flags");
 
+        let expected_class = format!("--class={GEMINI_WM_CLASS}");
         assert_eq!(
             normal.args,
             vec![
                 "--app=https://gemini.google.com/app",
-                "--class=gemini-rs",
+                expected_class.as_str(),
                 "--ozone-platform=wayland",
                 "--user-data-dir=/tmp/gemini-profile",
                 "--num-raster-threads=2",
@@ -493,7 +496,7 @@ mod tests {
             high.args,
             vec![
                 "--app=https://gemini.google.com/app",
-                "--class=gemini-rs",
+                expected_class.as_str(),
                 "--ozone-platform=wayland",
                 "--user-data-dir=/tmp/gemini-profile",
             ]

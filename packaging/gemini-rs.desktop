@@ -7,4 +7,5 @@ Exec=gemini-rs
 Icon=gemini-rs
 Terminal=false
 Categories=Network;Chat;WebBrowser;
-StartupWMClass=gemini-rs
+StartupNotify=true
+StartupWMClass=chrome-gemini.google.com__app-Default

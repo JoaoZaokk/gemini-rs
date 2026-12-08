@@ -335,7 +335,7 @@ pub fn spawn_plan(plan: &LaunchPlan) -> Result<Child> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use core_types::{GEMINI_APP_URL, GraphicsSession};
+    use core_types::{GEMINI_APP_URL, GEMINI_WM_CLASS, GraphicsSession};
     use std::time::{SystemTime, UNIX_EPOCH};
 
     struct TempDir {
@@ -531,7 +531,7 @@ mod tests {
                 plan.args,
                 vec![
                     format!("--app={GEMINI_APP_URL}"),
-                    "--class=gemini-rs".to_string(),
+                    format!("--class={GEMINI_WM_CLASS}"),
                     "--ozone-platform=wayland".to_string(),
                 ]
             );
@@ -621,7 +621,7 @@ mod tests {
             plan_high.args,
             vec![
                 format!("--app={GEMINI_APP_URL}"),
-                "--class=gemini-rs".to_string(),
+                format!("--class={GEMINI_WM_CLASS}"),
                 format!("--user-data-dir={}", profile_dir.display()),
             ]
         );

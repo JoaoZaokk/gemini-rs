@@ -1,5 +1,5 @@
 Name:           gemini-rs
-Version:        0.1.1
+Version:        0.1.2
 Release:        1%{?dist}
 Summary:        100% Rust desktop client & hardware-aware launcher for Google Gemini
 
@@ -45,6 +45,8 @@ install -Dm644 %{SOURCE3} %{buildroot}%{_licensedir}/%{name}/LICENSE
 %{_datadir}/icons/hicolor/256x256/apps/gemini-rs.png
 
 %changelog
+* Tue Dec 08 2026 JoaoZaokk <joaozaogb@gmail.com> - 0.1.2-1
+- Fix Wayland/COSMIC/GNOME/KDE dock icon matching (StartupWMClass=chrome-gemini.google.com__app-Default)
 * Tue Dec 08 2026 JoaoZaokk <joaozaogb@gmail.com> - 0.1.1-1
 - Use real Gemini icon (SVG + 256x256 PNG + 32x32 tray) and Name=Gemini
 * Tue Dec 08 2026 JoaoZaokk <joaozaogb@gmail.com> - 0.1.0-1

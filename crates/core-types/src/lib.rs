@@ -10,6 +10,15 @@ use std::str::FromStr;
 /// Official Google Gemini web application URL.
 pub const GEMINI_APP_URL: &str = "https://gemini.google.com/app";
 
+/// Canonical Linux window class / Wayland `app_id` emitted by Chromium `--app=`
+/// for [`GEMINI_APP_URL`] with its default profile directory (`Default`).
+///
+/// Under native Wayland, Chromium ignores `--class=` for `--app=` windows and
+/// sets `xdg_toplevel.app_id` to `chrome-gemini.google.com__app-Default`.
+/// Passing the same identifier to `--class=` keeps X11 `WM_CLASS` aligned with
+/// `StartupWMClass` in `gemini-rs.desktop`.
+pub const GEMINI_WM_CLASS: &str = "chrome-gemini.google.com__app-Default";
+
 /// Hardware performance tier used to calibrate Chromium/CEF runtime flags.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

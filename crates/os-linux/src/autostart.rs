@@ -1,6 +1,6 @@
 //! XDG desktop autostart management (`$XDG_CONFIG_HOME/autostart/gemini-rs.desktop`).
 
-use core_types::{GeminiError, Result};
+use core_types::{GEMINI_WM_CLASS, GeminiError, Result};
 use directories::BaseDirs;
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Write};
@@ -90,7 +90,8 @@ fn render_desktop_entry(exe_path: &Path) -> String {
          Icon=gemini-rs\n\
          Terminal=false\n\
          Categories=Network;WebBrowser;\n\
-         StartupWMClass=gemini-rs\n\
+         StartupNotify=true\n\
+         StartupWMClass={GEMINI_WM_CLASS}\n\
          X-GNOME-Autostart-enabled=true\n"
     )
 }
@@ -214,7 +215,7 @@ mod tests {
         let contents = fs::read_to_string(&desktop_path).expect("read desktop file");
         assert!(contents.contains("Type=Application"));
         assert!(contents.contains("Exec=/usr/local/bin/gemini-rs"));
-        assert!(contents.contains("StartupWMClass=gemini-rs"));
+        assert!(contents.contains(&format!("StartupWMClass={GEMINI_WM_CLASS}")));
 
         let entries: Vec<_> = fs::read_dir(desktop_path.parent().expect("parent"))
             .expect("read autostart dir")
