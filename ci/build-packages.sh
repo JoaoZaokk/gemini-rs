@@ -71,6 +71,7 @@ docker run --rm -v "${RPM_STAGE}:/rpmbuild" fedora:41 \
     set -eu
     dnf install -y -q rpm-build >/dev/null
     rpmbuild --define "_topdir /rpmbuild" --target x86_64 -bb /rpmbuild/SPECS/gemini-rs.spec
+    chmod -R a+rwX /rpmbuild
   '
 cp -f "${RPM_STAGE}"/RPMS/x86_64/gemini-rs-${PKGVER}-1*.x86_64.rpm "${DIST_DIR}/gemini-rs-${PKGVER}-1.x86_64.rpm"
 

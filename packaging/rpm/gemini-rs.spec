@@ -24,7 +24,7 @@ enforces single-instance Unix socket IPC, and supports tray & Wayland global
 shortcuts. Built for universal x86_64 baseline portability (zero AVX-512).
 
 %prep
-# Binary & desktop assets are provided directly in SOURCES
+cp -p %{SOURCE3} LICENSE
 
 %build
 # Pre-built static x86_64-unknown-linux-musl binary
